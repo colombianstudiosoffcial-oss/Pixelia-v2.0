@@ -1,6 +1,6 @@
 /* Pixelia v2.0 — fresh client */
 const SUPABASE_URL="https://ihglgspfokucvwfysbhs.supabase.co";
-const SUPABASE_KEY="REPLACE_WITH_PIXELIA_V2_PUBLISHABLE_KEY";
+const SUPABASE_KEY="sb_publishable_GLt1fD4Jl37FhQ23iFznOg_zK5kgbRi";
 const BUCKET_PACKAGES="game-packages";
 const BUCKET_COVERS="game-covers";
 const clientReady=()=>window.supabase&&SUPABASE_KEY.startsWith("sb_publishable_")?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
