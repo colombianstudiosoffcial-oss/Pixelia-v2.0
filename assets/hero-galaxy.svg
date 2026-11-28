@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 520">
+<defs><radialGradient id="planet"><stop stop-color="#62eff0"/><stop offset=".45" stop-color="#3969bd"/><stop offset="1" stop-color="#24104f"/></radialGradient><radialGradient id="neb"><stop stop-color="#a64dff" stop-opacity=".7"/><stop offset="1" stop-color="#090912" stop-opacity="0"/></radialGradient><filter id="blur"><feGaussianBlur stdDeviation="22"/></filter></defs>
+<ellipse cx="350" cy="260" rx="300" ry="210" fill="url(#neb)" filter="url(#blur)"/>
+<g fill="#fff"><circle cx="91" cy="95" r="2"/><circle cx="578" cy="75" r="3"/><circle cx="620" cy="280" r="2"/><circle cx="143" cy="386" r="3"/><circle cx="487" cy="430" r="2"/><circle cx="330" cy="55" r="2"/><circle cx="240" cy="452" r="2"/></g>
+<circle cx="350" cy="245" r="145" fill="url(#planet)" stroke="#8c6cff" stroke-width="3"/>
+<path d="M230 195q100-90 230-10M218 270q120 75 260-5M270 350q90 35 165-8" fill="none" stroke="#6de9ed" stroke-opacity=".45" stroke-width="13"/>
+<ellipse cx="350" cy="254" rx="265" ry="83" fill="none" stroke="#4ce8ef" stroke-width="9" transform="rotate(-19 350 254)"/>
+<ellipse cx="350" cy="254" rx="265" ry="83" fill="none" stroke="#b56cff" stroke-width="3" transform="rotate(-19 350 254)"/>
+<path d="M302 90l48-44 48 44-16 18h-64z" fill="#ffc85c" stroke="#fff0a8" stroke-width="5" stroke-linejoin="round"/>
+<g transform="translate(270 200)"><path d="M0 0h160v100H0z" rx="20" fill="#130d2b" stroke="#b78aff" stroke-width="5"/><text x="80" y="72" text-anchor="middle" font-family="Arial,sans-serif" font-size="74" font-weight="900" fill="#f5edff">P</text></g>
+<path d="M525 135l20-48 20 48-20 48z" fill="#f1e7ff" stroke="#8c5dff" stroke-width="5"/><path d="M545 183l-24 27h48z" fill="#ffb85e"/>
+<path d="M130 295l13-30 13 30 30 13-30 13-13 30-13-30-30-13z" fill="#ffe18c"/>
+</svg>
