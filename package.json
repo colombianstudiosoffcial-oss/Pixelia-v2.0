@@ -1,0 +1,17 @@
+{
+  "name": "pixelia-v2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Pixelia Gaming Hub by Colombian Studios",
+  "scripts": {
+    "android:prepare": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}
