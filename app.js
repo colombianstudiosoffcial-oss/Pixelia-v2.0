@@ -13,10 +13,78 @@ const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 function go(view){activeView=view;document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("#explore-section").style.display=view==="explore"||view==="favorites"?"block":"none";$("#featured-section").style.display=view==="favorites"?"none":"block";if(view==="favorites")renderGames(games.filter(g=>favoriteIds().includes(g.id)),$("#all-games"));if(view==="explore")renderGames(games,$("#all-games"));window.scrollTo({top:view==="home"?0:$("#explore-section").offsetTop-70,behavior:"smooth"})}
 document.addEventListener("click",e=>{const nav=e.target.closest("[data-view]");if(nav){e.preventDefault();go(nav.dataset.view)}});
 $("#modal-close").onclick=closeModal;$("#modal-backdrop").addEventListener("click",e=>{if(e.target.id==="modal-backdrop")closeModal()});
-function authForm(mode="login"){const signup=mode==="signup";modal(`<div class="eyebrow">BIENVENIDO A PIXELIA</div><h2>${signup?"Crea tu cuenta":"Qué bueno verte"}</h2><p>${signup?"Únete a la comunidad y descubre nuevos juegos.":"Inicia sesión para guardar favoritos y publicar tus creaciones."}</p><form id="auth-form"><div class="field"><label>Correo electrónico</label><input name="email" type="email" autocomplete="email" required placeholder="tu@correo.com"></div><div class="field"><label>Contraseña</label><input name="password" type="password" minlength="6" autocomplete="${signup?"new-password":"current-password"}" required placeholder="Mínimo 6 caracteres"></div>${signup?'<div class="field"><label>Nombre público</label><input name="display_name" maxlength="40" placeholder="Cómo te llamamos"></div>':""}<button class="btn btn-primary" type="submit">${signup?"Crear cuenta":"Entrar a Pixelia"}</button></form><span class="modal-switch" id="auth-switch">${signup?"¿Ya tienes cuenta? Entrar":"¿Nuevo en Pixelia? Crear cuenta"}</span>`);$("#auth-switch").onclick=()=>authForm(signup?"login":"signup");$("#auth-form").onsubmit=async e=>{e.preventDefault();if(!db)return toast("Falta configurar la clave pública de Supabase en app.js");const f=new FormData(e.target),email=f.get("email"),password=f.get("password");const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="Un momento…";try{const result=signup?await db.auth.signUp({email,password,options:{data:{display_name:f.get("display_name")||""}}}):await db.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(signup&&!result.data.session){toast("Cuenta creada. Revisa tu correo para confirmar.");closeModal()}else{currentUser=result.data.user;closeModal();updateAccount();toast(signup?"¡Cuenta creada!":"¡Bienvenido de vuelta!");loadGames()}}catch(err){toast(err.message||"No se pudo completar el acceso")}finally{btn.disabled=false;btn.textContent=signup?"Crear cuenta":"Entrar a Pixelia"}}}
-function updateAccount(){$("#account-open").textContent=currentUser?(currentUser.email?.[0]||"U").toUpperCase():"?";$("#auth-open").textContent=currentUser?"Salir":"Entrar"}
-async function accountAction(){if(!currentUser){authForm();return}modal(`<div class="eyebrow">TU ESPACIO PIXELIA</div><h2>Tu cuenta</h2><p>${escapeHtml(currentUser.email)}</p><button class="btn btn-outline" id="signout">Cerrar sesión</button>`);$("#signout").onclick=async()=>{await db.auth.signOut();currentUser=null;updateAccount();closeModal();toast("Sesión cerrada")}}
-$("#auth-open").onclick=()=>currentUser?accountAction():authForm();$("#account-open").onclick=accountAction;$("#mobile-account").onclick=accountAction;
+let currentProfile=null;
+async function refreshProfile(){
+ if(!db||!currentUser){currentProfile=null;updateAccount();return}
+ const {data,error}=await db.from("profiles").select("id,display_name,role").eq("id",currentUser.id).maybeSingle();
+ currentProfile=error?null:data;updateAccount();
+}
+function authForm(mode="login"){
+ const signup=mode==="signup";
+ const typeOptions=signup?'<div class="field"><label>Tipo de cuenta</label><div class="account-type-options"><label class="account-type-card"><input type="radio" name="account_type" value="user" checked><span><b>🎮 Usuario</b><small>Entra automáticamente y descubre juegos.</small></span></label><label class="account-type-card"><input type="radio" name="account_type" value="developer"><span><b>🛠️ Desarrollador</b><small>Solicita acceso para publicar. Requiere aprobación.</small></span></label></div></div>':"";
+ const extra=signup?'<div class="field"><label>Nombre público</label><input name="display_name" maxlength="40" placeholder="Cómo te llamamos"></div>':"";
+ modal('<div class="eyebrow">BIENVENIDO A PIXELIA</div><h2>'+(signup?"Crea tu cuenta":"Qué bueno verte")+'</h2><p>'+(signup?"Elige cómo quieres formar parte de Pixelia.":"Inicia sesión para guardar favoritos y acceder a tu cuenta.")+'</p><form id="auth-form">'+typeOptions+'<div class="field"><label>Correo electrónico</label><input name="email" type="email" autocomplete="email" required placeholder="tu@correo.com"></div><div class="field"><label>Contraseña</label><input name="password" type="password" minlength="6" autocomplete="'+(signup?"new-password":"current-password")+'" required placeholder="Mínimo 6 caracteres"></div>'+extra+'<button class="btn btn-primary" type="submit">'+(signup?"Crear cuenta":"Entrar a Pixelia")+'</button></form><span class="modal-switch" id="auth-switch">'+(signup?"¿Ya tienes cuenta? Entrar":"¿Nuevo en Pixelia? Crear cuenta")+'</span>');
+ $("#auth-switch").onclick=()=>authForm(signup?"login":"signup");
+ $("#auth-form").onsubmit=async e=>{
+  e.preventDefault();if(!db)return toast("Falta configurar Supabase.");
+  const f=new FormData(e.target),email=f.get("email"),password=f.get("password"),accountType=signup?f.get("account_type"):"user";
+  const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Un momento…";
+  try{
+   const result=signup?await db.auth.signUp({email,password,options:{data:{display_name:f.get("display_name")||"",account_type:accountType}}}):await db.auth.signInWithPassword({email,password});
+   if(result.error)throw result.error;
+   if(signup&&!result.data.session){
+    toast(accountType==="developer"?"Solicitud enviada. Confirma tu correo; tu cuenta de desarrollador queda pendiente de aprobación.":"Cuenta creada. Confirma tu correo para entrar.");
+    closeModal();
+   }else{
+    currentUser=result.data.user;await refreshProfile();closeModal();
+    toast(signup?(accountType==="developer"?"Solicitud enviada; espera la aprobación.":"¡Cuenta de usuario lista!"):"¡Bienvenido de vuelta!");
+    loadGames();
+   }
+  }catch(err){toast(err.message||"No se pudo completar el acceso")}
+  finally{btn.disabled=false;btn.textContent=signup?"Crear cuenta":"Entrar a Pixelia"}
+ };
+}
+function updateAccount(){
+ $("#account-open").textContent=currentUser?(currentUser.email?.[0]||"U").toUpperCase():"?";
+ $("#auth-open").textContent=currentUser?"Salir":"Entrar";
+}
+async function accountAction(){
+ if(!currentUser){authForm();return}
+ await refreshProfile();
+ let statusText=currentProfile?.role==="developer"?"Desarrollador aprobado ✓":"Cuenta de usuario";
+ if(currentProfile?.role==="admin")statusText="Administrador";
+ else if(currentProfile?.role==="moderator")statusText="Moderador";
+ else if(currentProfile?.role!=="developer"){
+  const {data}=await db.from("developer_applications").select("status,rejection_reason").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(data?.status==="pending")statusText="Solicitud de desarrollador pendiente";
+  if(data?.status==="rejected")statusText="Solicitud rechazada";
+ }
+ modal('<div class="eyebrow">TU ESPACIO PIXELIA</div><h2>Tu cuenta</h2><p>'+escapeHtml(currentUser.email)+'</p><div class="account-status">'+escapeHtml(statusText)+'</div>'+(currentProfile?.role==="admin"?'<button class="btn btn-primary" id="admin-applications">Revisar solicitudes de desarrollador</button>':"")+'<button class="btn btn-outline" id="signout">Cerrar sesión</button>');
+ $("#signout").onclick=async()=>{await db.auth.signOut();currentUser=null;currentProfile=null;updateAccount();closeModal();toast("Sesión cerrada")};
+ if(currentProfile?.role==="admin")$("#admin-applications").onclick=showDeveloperApplications;
+}
+async function showDeveloperApplications(){
+ const {data,error}=await db.from("developer_applications").select("id,user_id,message,portfolio_url,status,created_at").eq("status","pending").order("created_at",{ascending:true});
+ if(error)return toast(error.message);
+ const rows=data||[];
+ const cards=rows.map(a=>'<article class="application-card"><b>Solicitud '+escapeHtml(a.user_id.slice(0,8))+'…</b><small>'+new Date(a.created_at).toLocaleDateString("es-CO")+'</small><p>'+escapeHtml(a.message)+'</p>'+(a.portfolio_url?'<a href="'+escapeHtml(a.portfolio_url)+'" target="_blank" rel="noopener">Ver portafolio</a>':"")+'<div class="application-actions"><button class="btn btn-primary" data-approve="'+a.id+'" data-user="'+a.user_id+'">Aprobar</button><button class="btn btn-outline" data-reject="'+a.id+'">Rechazar</button></div></article>').join("");
+ modal('<div class="eyebrow">PANEL DE ADMINISTRACIÓN</div><h2>Solicitudes de desarrollador</h2><p>Solo las cuentas aprobadas podrán publicar juegos.</p>'+(rows.length?cards:'<div class="empty-state">No hay solicitudes pendientes.</div>'));
+ $("#modal-content").querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>reviewDeveloperApplication(b.dataset.approve,b.dataset.user,"approved"));
+ $("#modal-content").querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>reviewDeveloperApplication(b.dataset.reject,null,"rejected"));
+}
+async function reviewDeveloperApplication(applicationId,userId,status){
+ if(!currentProfile||currentProfile.role!=="admin")return toast("No tienes permiso para aprobar solicitudes.");
+ const {error}=await db.from("developer_applications").update({status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",applicationId).eq("status","pending");
+ if(error)return toast(error.message);
+ if(status==="approved"){
+  const profileUpdate=await db.from("profiles").update({role:"developer"}).eq("id",userId);
+  if(profileUpdate.error){toast("Solicitud actualizada, pero no se pudo asignar el rol: "+profileUpdate.error.message);return}
+ }
+ toast(status==="approved"?"¡Desarrollador aprobado!":"Solicitud rechazada.");
+ showDeveloperApplications();
+}
+$("#auth-open").onclick=()=>currentUser?accountAction():authForm();
+$("#account-open").onclick=accountAction;$("#mobile-account").onclick=accountAction;
 function favoriteIds(){try{return JSON.parse(localStorage.getItem("pixelia-favs")||"[]")}catch{return[]}}
 function toggleFavorite(id){const set=new Set(favoriteIds());set.has(id)?set.delete(id):set.add(id);localStorage.setItem("pixelia-favs",JSON.stringify([...set]));if(activeView==="favorites")renderGames(games.filter(g=>set.has(g.id)),$("#all-games"));else renderGames(games,$("#featured-games"));if(activeView==="explore")applyGameFilters()}
 function renderGames(list,target){if(!target)return;if(!list.length){target.innerHTML='<div class="empty-state">Todavía no hay juegos aquí. ¡Vuelve pronto!</div>';return}target.innerHTML=list.map(g=>{const fav=favoriteIds().includes(g.id);const cover=g.cover_url?'<img src="'+escapeHtml(g.cover_url)+'" alt="">':"✦";return `<article class="game-card"><button class="game-open" data-game="${g.id}" aria-label="Ver ${escapeHtml(g.title)}"><div class="game-cover">${cover}<span class="game-platform">${(g.platforms||["android"]).map(p=>p.toUpperCase()).join(" · ")}</span><span class="cover-overlay">VER JUEGO <b>↗</b></span></div></button><div class="game-info"><div class="game-title-row"><h3>${escapeHtml(g.title)}</h3><button class="favorite-btn ${fav?"is-fav":""}" data-fav="${g.id}" aria-label="Favorito">${fav?"♥":"♡"}</button></div><p>${escapeHtml(g.description||"Una nueva aventura independiente te espera.")}</p><div class="game-meta"><span class="tag">${escapeHtml(g.category_name||"INDIE")}</span><span class="game-indie">PIXELIA INDIE</span></div></div></article>`}).join("");target.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.fav));target.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>showGame(games.find(x=>x.id===b.dataset.game)))}
