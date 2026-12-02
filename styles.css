@@ -86,3 +86,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .application-card p{margin:12px 0}.application-card a{color:#80eee8;font-size:11px}
 .application-actions{display:flex;gap:9px;margin-top:13px}.application-actions .btn{flex:1;margin:0}
 @media(max-width:480px){.account-type-options{grid-template-columns:1fr}.application-actions{flex-direction:column}}
+
+/* iPhone: guía para añadir Pixelia a la pantalla de inicio */
+.ios-install-guide{max-width:1500px;margin:0 clamp(20px,6vw,92px) 28px;padding:17px 20px;display:flex;align-items:center;gap:15px;border:1px solid #a987ff55;border-radius:17px;background:linear-gradient(110deg,#211936,#111927);box-shadow:0 14px 40px #0003}.ios-install-guide[hidden]{display:none}.ios-install-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#a987ff22;color:#9cefeb;font-size:25px}.ios-install-guide strong{font:700 14px "Space Grotesk";color:#fff}.ios-install-guide p{margin:5px 0 0;color:#aaa6c0;font-size:12px;line-height:1.6}.ios-install-guide p b{color:#9cefeb}@media(max-width:800px){.ios-install-guide{margin:0 16px 22px;padding:15px;border-radius:15px}.ios-install-guide p{font-size:11px}}
