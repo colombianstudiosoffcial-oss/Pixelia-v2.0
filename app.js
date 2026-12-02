@@ -25,6 +25,21 @@ function authForm(mode="login"){
  const extra=signup?'<div class="field"><label>Nombre público</label><input name="display_name" maxlength="40" placeholder="Cómo te llamamos"></div>':"";
  modal('<div class="eyebrow">BIENVENIDO A PIXELIA</div><h2>'+(signup?"Crea tu cuenta":"Qué bueno verte")+'</h2><p>'+(signup?"Elige cómo quieres formar parte de Pixelia.":"Inicia sesión para guardar favoritos y acceder a tu cuenta.")+'</p><form id="auth-form">'+typeOptions+'<div class="field"><label>Correo electrónico</label><input name="email" type="email" autocomplete="email" required placeholder="tu@correo.com"></div><div class="field"><label>Contraseña</label><input name="password" type="password" minlength="6" autocomplete="'+(signup?"new-password":"current-password")+'" required placeholder="Mínimo 6 caracteres"></div>'+extra+'<button class="btn btn-primary" type="submit">'+(signup?"Crear cuenta":"Entrar a Pixelia")+'</button></form><span class="modal-switch" id="auth-switch">'+(signup?"¿Ya tienes cuenta? Entrar":"¿Nuevo en Pixelia? Crear cuenta")+'</span>');
  $("#auth-switch").onclick=()=>authForm(signup?"login":"signup");
+ if(!signup){
+  const resend=document.createElement("button");
+  resend.type="button";resend.className="text-btn";resend.textContent="Reenviar correo de confirmación";
+  resend.style.marginTop="14px";resend.style.width="100%";
+  $("#auth-form").after(resend);
+  resend.onclick=async()=>{
+   const email=$("#auth-form").elements.email.value.trim();
+   if(!email)return toast("Escribe primero tu correo electrónico.");
+   resend.disabled=true;resend.textContent="Enviando…";
+   try{const {error}=await db.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
+    if(error)throw error;toast("Si la cuenta necesita confirmación, enviaremos un nuevo correo.");
+   }catch(err){toast(err.message||"No se pudo reenviar el correo.");}
+   finally{resend.disabled=false;resend.textContent="Reenviar correo de confirmación";}
+  };
+ }
  $("#auth-form").onsubmit=async e=>{
   e.preventDefault();if(!db)return toast("Falta configurar Supabase.");
   const f=new FormData(e.target),email=f.get("email"),password=f.get("password"),accountType=signup?f.get("account_type"):"user";
