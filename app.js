@@ -30,7 +30,7 @@ function authForm(mode="login"){
   const f=new FormData(e.target),email=f.get("email"),password=f.get("password"),accountType=signup?f.get("account_type"):"user";
   const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Un momento…";
   try{
-   const result=signup?await db.auth.signUp({email,password,options:{data:{display_name:f.get("display_name")||"",account_type:accountType}}}):await db.auth.signInWithPassword({email,password});
+   const result=signup?await db.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{display_name:f.get("display_name")||"",account_type:accountType}}}):await db.auth.signInWithPassword({email,password});
    if(result.error)throw result.error;
    if(signup&&!result.data.session){
     toast(accountType==="developer"?"Solicitud enviada. Confirma tu correo; tu cuenta de desarrollador queda pendiente de aprobación.":"Cuenta creada. Confirma tu correo para entrar.");
