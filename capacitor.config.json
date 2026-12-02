@@ -1,7 +1,7 @@
 {
   "appId": "com.colombianstudios.pixelia",
   "appName": "Pixelia",
-  "webDir": ".",
+  "webDir": "www",
   "bundledWebRuntime": false,
   "android": {
     "allowMixedContent": false
