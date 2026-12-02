@@ -1,1 +1,20 @@
-{"name":"Pixelia","short_name":"Pixelia","start_url":"./","display":"standalone","background_color":"#090912","theme_color":"#090912","description":"Descubre y publica videojuegos independientes.","icons":[]}
+{
+  "id": "./",
+  "name": "Pixelia Gaming Hub",
+  "short_name": "Pixelia",
+  "description": "Descubre, descarga y publica videojuegos independientes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080811",
+  "theme_color": "#080811",
+  "icons": [
+    {
+      "src": "assets/pixelia-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
