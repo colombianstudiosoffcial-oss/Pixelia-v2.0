@@ -5,7 +5,8 @@
   "description": "Pixelia Gaming Hub by Colombian Studios",
   "scripts": {
     "android:prepare": "npx cap sync android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "build:web": "node scripts/build-web.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
